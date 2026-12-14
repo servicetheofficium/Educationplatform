@@ -631,16 +631,27 @@ export function ReceiptsPanel({ initialReceipts, initialStudents, initialCourses
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
                     {paginated.map((r) => {
                       const parent = r.parent_receipt_id ? receipts.find((p) => p.id === r.parent_receipt_id) : null;
-                      const hasFollowUp = receipts.some((c) => c.parent_receipt_id === r.id);
+                      // Parent already fully paid → linked receipt is the agent's own payment, not a balance follow-up
+                      const isAgentReprint = !!parent && !hasBalance(parent);
+                      const followUps = receipts.filter((c) => c.parent_receipt_id === r.id);
+                      const hasFollowUp = followUps.some((c) => hasBalance(r));
+                      const hasAgentReprint = followUps.length > 0 && !hasBalance(r);
                       return (
                       <tr key={r.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
                         <td className="px-4 py-3 font-mono text-xs text-slate-700 dark:text-slate-200">
                           {r.receipt_no}
                           {parent && (
-                            <div className="mt-0.5 font-sans text-[11px] text-amber-600 dark:text-amber-400">↳ remaining payment of {parent.receipt_no}</div>
+                            isAgentReprint ? (
+                              <div className="mt-0.5 font-sans text-[11px] text-sky-600 dark:text-sky-400">↳ Reprint receipt for agent ({parent.receipt_no})</div>
+                            ) : (
+                              <div className="mt-0.5 font-sans text-[11px] text-amber-600 dark:text-amber-400">↳ remaining payment of {parent.receipt_no}</div>
+                            )
                           )}
                           {hasFollowUp && (
                             <div className="mt-0.5 font-sans text-[11px] text-emerald-600 dark:text-emerald-400">has follow-up payment</div>
+                          )}
+                          {hasAgentReprint && (
+                            <div className="mt-0.5 font-sans text-[11px] text-sky-600 dark:text-sky-400">has agent reprint receipt</div>
                           )}
                         </td>
                         <td className="px-4 py-3 text-slate-600 dark:text-slate-300 text-xs">{receiptDateStr(r.created_at)}</td>
